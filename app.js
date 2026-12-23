@@ -73,7 +73,7 @@ function scoped(){
  return leads.filter(r=>allowed(r)&&r.d<f.days&&(f.branch<0||r.b===f.branch)&&(f.source<0||r.source===f.source)&&(f.industry<0||r.i===f.industry)&&(f.manager<0||r.m===f.manager));
 }
 function filtered(){const f=filters;return scoped().filter(r=>(f.st<0||r.st===f.st)&&(f.day<0||r.d>=f.day&&r.d<f.day+(f.days===30?5:1))&&(r.firm+r.title+tasks[r.i][1]).includes(f.q.trim()))}
-function reportRows(){return reports.filter(r=>allowedReport(r)&&(filters.branch<0||Math.floor(r.owner/2)===filters.branch))}
+function reportRows(){return reports.filter(r=>allowedReport(r)&&r.d<filters.days&&(filters.branch<0||Math.floor(r.owner/2)===filters.branch))}
 const btn=(label,cmd,cls='',extra='')=>`<button class="${cls}" data-go="${cmd}" ${extra}>${label}</button>`;
 const select=(key,arr,first,val=filters[key],icon='')=>`<label class="select">${icon?I(icon,16):''}<select aria-label="${first||key}" data-filter="${key}">${(first?`<option value="-1">${first}</option>`:'')+arr.map((item,j)=>{const [v,name]=Array.isArray(item)?item:[j,item];return `<option value="${v}" ${v==val?'selected':''}>${name}</option>`}).join('')}</select>${I('down',14)}</label>`;
 const dates=()=>select('days',[[1,'今日'],[7,'近 7 天'],[30,'近 30 天']],'',filters.days,'date');
@@ -108,7 +108,8 @@ function spark(rows,k){
  return `<svg viewBox="0 0 78 36" class="spark" aria-hidden="true"><defs><linearGradient id="spark${k}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${path}V36H0Z" fill="url(#spark${k})"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`
 }
 function metrics(rows){
- return `<div class="metrics">${['商机总数',...statuses].map((s,k)=>{
+ return `<div class="metrics ${role===1||filters.branch>=0?'localMetrics':''}">${['商机总数',...statuses].map((s,k)=>{
+ if(k===1&&(role===1||filters.branch>=0))return '';
  const data=k===0?rows:rows.filter(r=>r.st===k-1);
  return btn(`<span class="mLabel"><em>${I(['bag2','home','person','clock','pulse','ok'][k],17)}</em>${s}</span><span class="value"><strong>${data.length}</strong>${spark(data,k)}</span>`,'list:'+(k-1),'metric','style="--t:'+(k===0?'white':cs[k-1])+'"')
  }).join('')}</div>`
@@ -149,7 +150,7 @@ function dashboard(){
  return heading(role?'支行数据总览':'数据总览',brselect()+dates()+btn(I('filter',16)+(active?'已筛选':'筛选'),'filter',active?'secondary':'outline'))+metrics(rows)+
  `<div class="columns">${trend(rows)}${progress(rows)}</div><div class="bottom">
  <section class="latest"><div class="sectionTitle"><h2>最新商机</h2>${more('list:-1')}</div>${table(rows.slice(0,5),true)}</section>
- <section><div class="sectionTitle"><h2>报表处理</h2>${more('page:2','查看报表')}</div>
+ <section><div class="sectionTitle"><h2>报表处理</h2>${more('reports:-1','查看报表')}</div>
  <div class="donut" style="--pct:${rr.length?done/rr.length*100:0}%"><div><strong>${rr.length}</strong>报表总数</div></div>
  <div class="repStats">${btn('待复核 <b>'+ (rr.length-done)+'</b>','reports:0')+btn('已确认 <b>'+done+'</b>','reports:1')}</div></section></div>`
 }
@@ -184,7 +185,7 @@ function roles(){
 }
 const switches=j=>`<h3>支行经理 / 总经理</h3>${btn(bn(j)+' · 支行经理'+I('next'),'user:1:'+j,'choice')}<h3>客户经理</h3>${[j*2,j*2+1].map(k=>btn(mn(k)+' · '+tags[k].slice(0,2).join(' / ')+I('next'),'user:2:'+k,'choice')).join('')}`;
 function demo(){
- modal('演示模式',`<div class="guide"><b>推荐演示路线</b><p>① 打开“瓯帆智造”的扩产商机，确认推荐支行。<br>② 切到支行经理，按专长分给陈宇。<br>③ 以陈宇身份接收、反馈，查看报表识别。<br>④ 切回分行行长，查看最新进度。</p>${btn('打开示例商机'+I('arrow'),'detail:0','primary')}</div>
+ modal('演示模式',`<div class="guide"><b>推荐演示路线</b><p>① 打开“瓯帆智造”的扩产商机，确认推荐支行。<br>② 切到支行经理，按专长分给陈宇。<br>③ 以陈宇身份接收、反馈，查看报表识别。<br>④ 切回分行行长，查看最新进度。</p>${btn((role?'切换行长查看示例':'打开示例商机')+I('arrow'),'startDemo','primary')}</div>
  ${btn(I('swap')+' 切换演示角色','role','choice')+btn(I('phone')+' 手机扫码打开','qr','choice')+btn(I('rewind')+' 重置演示数据','reset','choice')}
  <p>纯前端演示，未接入真实抓取、OCR 或银行系统。刷新重置数据，不同设备间进度独立。</p>`)
 }
@@ -243,7 +244,7 @@ function tagPage(){
 }
 function reportPage(){
  const rows=reportRows().filter(v=>filters.report<0||+v.done===filters.report);
- return heading('报表识别',brselect()+select('report',['待复核','已确认'],'全部状态'))+
+ return heading('报表识别',brselect()+dates()+select('report',['待复核','已确认'],'全部状态'))+
  `<section class="upload"><em>${I('upload',29)}</em><h2>选择报表 PDF 进行演示</h2><p>仅显示文件名，不上传或解析文件。模拟结果来自内置样表，请勿选择真实客户材料。</p>
  <input id="pdf" type="file" hidden accept="application/pdf,.pdf">
  <div class="actions">${btn(I('upload',16)+'上传报表 PDF','upload','primary')+btn('使用示例 PDF','sample','outline')}</div></section>
@@ -267,7 +268,7 @@ function review(r){
  modal('报表复核',`<div class="flex"><h3>${r.firm} · 年度报表</h3>${statBadgeRep(r.done)}</div>
  <p>以下为内置模拟数据，单位为万元。正式识别指标待定。</p>
  <div class="compare"><div class="paper"><h3>示例原表摘录</h3>${info('示例字段 A','8,450')+info('示例字段 B','628')+info('示例字段 C','-156')}<small>示例 PDF · 第 1 页</small></div>
- <form id="values"><h3>${r.done?'已确认结果':'识别结果'}</h3>${['A','B','C'].map((s,i)=>`<label class="field">示例字段 ${s} <small>${['已识别','待核对 · 识别值 682','未识别 · 请补录'][i]}</small><input type="number" step="any" name="v" required value="${r.done?result[i]:['8450','682',''][i]}" ${r.done?'readonly':''} placeholder="对照左侧或上方原表补录"></label>`).join('')}</form></div>
+ <form id="values"><h3>${r.done?'已确认结果':'识别结果'}</h3>${['A','B','C'].map((s,i)=>`<label class="field">示例字段 ${s} <small>${(r.done?['已核对','已修正 · 原识别值 682','已手工补录']:['已识别','待核对 · 识别值 682','未识别 · 请补录'])[i]}</small><input type="number" step="any" name="v" required value="${r.done?result[i]:['8450','682',''][i]}" ${r.done?'readonly':''} placeholder="对照左侧或上方原表补录"></label>`).join('')}</form></div>
  <div id="warning"></div><div class="foot">${r.done?btn('关闭','close','primary'):btn('暂存草稿','draft:'+r.id,'outline')+btn('确认复核','confirm:'+r.id,'primary')}</div>`,'wide')
  if(r.values)document.querySelectorAll('#values input').forEach((el,i)=>el.value=r.values[i])
 }
@@ -287,6 +288,7 @@ function run(cmd){
  case 'page':dlg.close();go(i);break;
  case 'role':roles();break;
  case 'demo':demo();break;
+ case 'startDemo':setUser(0,0);detail(leads.find(v=>v.id===0));break;
  case 'qr':modal('手机扫码体验','<div class="qr"><img alt="手机访问二维码" src="mobile.png"><p>手机和电脑可独立演示，进度不互通。</p></div>');break;
  case 'reset':modal('重置演示数据','<p>恢复全部虚构样例，清除本次分配、反馈、标签改动和报表草稿。</p><div class="foot">'+btn('取消','close','outline')+btn('确认重置','restart','primary')+'</div>');break;
  case 'restart':dlg.close();init();window.scrollTo(0,0);notify('已重置演示');break;

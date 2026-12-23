@@ -228,6 +228,12 @@ form>input,textarea,form>select,.field input{padding:10px 12px;width:100%;border
  .filters .link{grid-column:3;grid-row:2/4}
  .filters .select select{padding-left:10px}
  .tabs{gap:0;justify-content:space-between}.tabs button{font-size:12px;padding:10px 0}
- .mainTabs{min-width:0}
+ .heading .actions:has([data-filter="report"]){flex-wrap:wrap}
+ .heading .actions:has([data-filter="report"]) .select{flex-basis:100px}
+ .heading .actions:has([data-filter="report"]) select{padding:0 23px 0 8px}
+ .heading .actions:has([data-filter="report"]) svg:first-child{display:none}
 }
+@media(min-width:851px){.localMetrics{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:850px){.localMetrics .metric:first-child{grid-column:span 2}}
+@media(max-width:357px){.demo i,.role svg{display:none}.brand{letter-spacing:0}.tabs{gap:10px}.legend span{font-size:10px}}
 
