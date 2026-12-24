@@ -60,6 +60,14 @@ const businessOffice=branches.indexOf('营业部');
 const projects=['许宁','高远','郑杰'];
 const titles=['分行分管行长','分行总经理','分行项目经理','支行分管行长','支行部门经理','业务经理'];
 const teams=['王珂','李欣'];
+// Fictional names for the two department managers at each office.
+const departmentManagers={
+ 鹿城支行:['林晓','周凯'],瑞安支行:['许晴','沈浩'],瓯海支行:['徐宁','王哲'],
+ 龙港支行:['叶青','陈航'],乐清支行:['黄晨','郑峰'],龙湾支行:['吴晓','张宁'],
+ 永嘉支行:['赵明','林婧'],平阳支行:['蔡阳','李卓'],经开支行:['杨毅','郭欣'],
+ 柳市支行:['朱悦','胡杰'],文成支行:['孙扬','董琳'],苍南支行:['方宁','蒋晨'],
+ 营业部:['夏雨','何峰']
+};
 const supervisor=[0,0,1];
 const mn=j=>staff[j]?.name||'未指定';
 const org=j=>branches[staff[j].b]+' · 业务'+(staff[j].dep?'二':'一')+'部';
@@ -180,7 +188,7 @@ function render(){
 function go(p,params={}){dlg.close();page=p;resetFilters();Object.assign(filters,params);render();window.scrollTo(0,0)}
 function officeRoles(b){
  const group=(k,entries)=>`<div class="roleGroup"><b>${titles[k]}</b><div>${entries.map(([j,label])=>btn(label,'user:'+k+':'+j,u.role===k&&u.idx===j?'secondary':'outline')).join('')}</div></div>`;
- return group(3,[[b,branches[b]]])+group(4,[0,1].map(dep=>[2*b+dep,team(dep)]))+
+ return group(3,[[b,branches[b]]])+group(4,departmentManagers[branches[b]].map((name,dep)=>[2*b+dep,name]))+
  group(5,staff.filter(person=>person.b===b).map(s=>[s.id,s.name+' · '+team(s.dep)]))
 }
 function roles(){
@@ -188,7 +196,7 @@ function roles(){
  const office=u.role>=3?u.b:filters.branch>=0?filters.branch:0;
  modal('切换演示角色',`<p>可直接切换分行岗位，或选择机构后切换下方岗位。</p>
  ${group(0,['温州分行 · 全辖'])}
- ${group(1,['王珂 · 许宁、高远组','李欣 · 郑杰组'])}
+ ${group(1,teams)}
  ${group(2,projects)}
  <div class="roleGroup officeSelect"><b>选择机构</b>${select('office',branches,'',office,'home').replace('aria-label="office"','aria-label="选择机构"')}</div>
  <div id="officeRoles">${officeRoles(office)}</div>`,'wide rolePanel')
