@@ -236,4 +236,86 @@ form>input,textarea,form>select,.field input{padding:10px 12px;width:100%;border
 @media(min-width:851px){.localMetrics{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:850px){.localMetrics .metric:first-child{grid-column:span 2}}
 @media(max-width:357px){.demo i,.role svg{display:none}.brand{letter-spacing:0}.tabs{gap:10px}.legend span{font-size:10px}}
-
+/* Six-role dashboard and visit forms */
+[hidden]{display:none!important}
+.top{gap:clamp(16px,3vw,55px)}
+nav{gap:clamp(12px,2vw,28px)}
+.roleGroup{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:120px 1fr;align-items:center}
+.roleGroup>div,.quick{display:flex;flex-wrap:wrap;gap:9px}
+.roleGroup .outline,.roleGroup .secondary{font-size:13px}
+.roleGroup .secondary{border-color:#8eaefe}
+.roleGroup:last-child{border-bottom:0}
+.quick{margin-top:22px;justify-content:flex-start}
+.quick button{font-size:13px}
+.stack .bar{height:29px}
+.hint{background:#e9f1ff;color:#30588f;border-radius:9px;padding:10px 14px;margin:12px 0;font-size:13px}
+.inside .repRow{padding:11px 0;gap:7px;text-align:left}
+.inside .repRow em{display:none}
+.repRow span,.info b,.guide{overflow-wrap:anywhere}
+.repRow .badge{flex:0 0 auto}
+.field select{display:block;width:100%;color:var(--ink);border-radius:8px;border:1px solid #dce3ef;padding:11px;background:white;margin-top:6px;appearance:auto}
+.category{margin:10px 0;border-radius:10px;border:1px solid var(--line);padding:12px 14px}
+.category>label{display:flex;gap:9px;cursor:pointer;font-weight:600;align-items:center}
+.category:has(input[name=kind]:checked){border-color:#acc4ff;background:#f7faff}
+.category fieldset{margin:0;padding:0;border:none;min-width:0}
+.credit{margin:10px 0 15px;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.credit .link{margin:8px 0 0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.category .check{padding:7px;width:auto;background:white;gap:3px;font-size:13px}
+.field input{background:white;min-width:0}
+.field input[readonly]{background:#f6f8fb;color:var(--ink)}
+.field input[type=date],.field input[type=month]{appearance:none;min-height:43px}
+.paper .info{font-size:13px}
+#values .field{font-size:14px}
+#values .field small{margin-left:5px}
+#values .field:nth-of-type(2) small{color:#a75606}
+.result{flex-wrap:wrap}
+.drawer .foot{z-index:1}
+@media(min-width:851px) and (max-width:1120px){
+ .brand{font-size:18px}.brand img{width:29px}
+ .top{gap:15px}nav{gap:10px}nav button{font-size:14px}
+ .tools{gap:10px}.divider{display:none}
+ .role{font-size:13px}.role .avatar{display:none}
+}
+@media(min-width:851px) and (max-width:990px){
+ nav button svg{display:none}.demo svg{display:none}
+}
+@media(max-width:850px){
+ .roleGroup{grid-template-columns:1fr;gap:9px}
+ .roleGroup button{min-height:36px}
+ .roleGroup .outline,.roleGroup .secondary{padding:0 10px}
+ .top nav{gap:0}
+ .roleGroup>div{gap:6px}
+ .quick{margin-top:12px}
+ .tabs{scrollbar-width:none}
+}
+@media(max-width:600px){
+ .role{font-size:12px}.brand{font-size:15px}
+ .demo{padding:5px 6px}
+ .heading .sub{line-height:1.5}
+ .filters .select{min-width:0}
+ .filters .select select{min-width:0;width:100%}
+ .filters .search{grid-column:1/3}
+ .filters .link{grid-column:3;grid-row:1}
+ .filters .select{grid-column:auto}
+ .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .filters .search{grid-column:1/3;grid-row:1;padding-right:48px}
+ .filters .link{grid-column:2/3;grid-row:1;justify-self:end;position:relative}
+ .heading .actions:has([data-filter=report]){display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+ .heading .actions:has([data-filter=report]) select{min-width:0}
+ nav button{font-size:11px}
+ .category{padding:11px}
+ .inside .repRow{font-size:13px}
+ .category .check{font-size:12px}
+ .inside .repRow small{font-size:11px}
+ .roleGroup{padding:12px 0}
+}
+@media(max-width:370px){
+ .brand{font-size:13px}.brand img{width:20px}.demo{font-size:10px}.role{font-size:11px}.role svg{display:none}
+ .top{margin:0 9px}.legend.small{gap:10px}
+ .heading .sub{font-size:11px}
+}
+#visitForm .foot{position:static;margin-bottom:0;padding-bottom:0}
+.pending{background:#fff1dd;color:#944b11;padding:10px 15px;margin-bottom:14px}
+@media(max-width:850px){.tabs button{min-height:42px}}
+@media(max-width:600px){.filters .search input{padding-right:5px}.heading .actions:has([data-filter="report"]){width:100%}}
