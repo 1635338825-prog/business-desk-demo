@@ -38,10 +38,25 @@ const day0=new Date();
 function date(n,short=false){const d=new Date(day0);d.setDate(d.getDate()-n);return (short?'':d.getFullYear()+'-')+[d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join(short?'/':'-')}
 const count=(rows,key,n)=>rows.filter(r=>r[key]===n).length;
 
-const branches=['乐清支行','鹿城支行'];
+const branches=['鹿城支行','瑞安支行','瓯海支行','龙港支行','乐清支行','龙湾支行','永嘉支行','平阳支行','经开支行','柳市支行','文成支行','苍南支行','营业部'];
+const shortOrg=b=>branches[b].replace(/支行$/,'');
+// Fictional roster: institution, manager, department, sector, sample account, project owner.
 const staff=[
- ['陈宇',0,0,0],['林佳',0,0,2],['周敏',0,1,3],['张航',1,0,1],['叶晨',1,1,4]
-].map(([name,b,dep,i],id)=>({name,b,dep,i,id}));
+ ['乐清支行','陈宇',0,0,'瓯帆智造',0],['乐清支行','林佳',0,2,'星港进出口',1],['乐清支行','周敏',1,3,'澄海能源',1],
+ ['鹿城支行','张航',0,1,'海岚建设',0],['鹿城支行','叶晨',1,4,'悦禾商贸',2],
+ ['瑞安支行','方旭',0,0,'瑞航机电',2],['瑞安支行','黄悦',1,2,'云杉进出口',0],
+ ['瓯海支行','杨睿',0,4,'锦瓯商贸',1],['瓯海支行','赵禾',1,0,'峰越精工',2],
+ ['龙港支行','沈璐',0,0,'彩屿包装',0],['龙港支行','潘程',1,5,'星途物流',1],
+ ['龙湾支行','吴帆',0,1,'临港建设',2],['龙湾支行','曹杰',1,2,'远泽贸易',0],
+ ['永嘉支行','李凡',0,0,'楠溪阀业',1],['永嘉支行','江青',1,3,'永朗能源',0],
+ ['平阳支行','董源',0,4,'平澜商贸',2],['平阳支行','程可',1,5,'安达仓储',1],
+ ['经开支行','许佳',0,3,'昱辉能源',0],['经开支行','蒋宁',1,0,'云兴科技',2],
+ ['柳市支行','马洋',0,0,'柳源电气',0],['柳市支行','秦川',1,2,'森扬进出口',1],
+ ['文成支行','宋悦',0,1,'山景建设',2],['文成支行','胡婷',1,4,'澄岭商贸',1],
+ ['苍南支行','陈欣',0,2,'海望贸易',2],['苍南支行','施然',1,5,'启润物流',0],
+ ['营业部','徐遥',0,4,'望江商贸',1],['营业部','陆远',1,3,'蓝洲能源',2],['营业部','顾晗',0,0,'景航精工',0]
+].map(([office,name,dep,i,firm,p],id)=>({name,b:branches.indexOf(office),dep,i,id,firm,p}));
+const businessOffice=branches.indexOf('营业部');
 const projects=['许宁','高远','郑杰'];
 const titles=['分行分管行长','分行总经理','分行项目经理','支行分管行长','支行部门经理','业务经理'];
 const teams=['王珂','李欣'];
@@ -50,7 +65,7 @@ const mn=j=>staff[j]?.name||'未指定';
 const org=j=>branches[staff[j].b]+' · 业务'+(staff[j].dep?'二':'一')+'部';
 const team=j=>'业务'+(j?'二':'一')+'部';
 const deptIndex=r=>r.b*2+r.dep;
-const orgLabel=j=>branches[Math.floor(j/2)].slice(0,2)+(j%2?'二部':'一部');
+const orgLabel=j=>team(j%2);
 const dlg=$('dialog');
 let u,page,filters,leads,clients,visits,reports,tags,noticeTimer,loaded,seq;
 const isAgent=()=>u.role===5;
@@ -59,6 +74,7 @@ const ownsProject=p=>u.role===0||(u.role===1&&supervisor[p]===u.idx)||(u.role===
 // Use the same scope for statistics, lists, and direct detail views.
 function allowed(r){
  if(!r)return false;
+ if(u.role===2)return r.b===businessOffice&&r.p===u.idx;
  if(canImport())return ownsProject(r.p);
  if(r.st===0||r.b!==u.b)return false;
  if(u.role===3)return true;
@@ -71,7 +87,7 @@ const myClients=()=>clients.filter(allowed);
 const assigned=m=>({m,b:staff[m].b,dep:staff[m].dep});
 const scopeName=()=>['温州分行 · 全辖',teams[u.idx]+' · 所辖项目组',projects[u.idx]+' · 本人项目',branches[u.b],branches[u.b]+' · '+team(u.dep),isAgent()?org(u.idx)+' · '+mn(u.idx):''][u.role];
 function login(role,idx=0){
- const b=role===5?staff[idx].b:role===4?Math.floor(idx/2):role===3?idx:-1;
+ const b=role===5?staff[idx].b:role===4?Math.floor(idx/2):role===3?idx:role===2?businessOffice:-1;
  u={role,idx,b,dep:role===5?staff[idx].dep:idx%2};
  clearTimeout(noticeTimer);$('#toast').classList.remove('on');
  go(0)
@@ -86,26 +102,35 @@ function addLead(data,front=false){
 function init(){
  loaded={};seq=1;leads=[];visits=[];reports=[];
  tags=staff.map(s=>tasks[s.i].slice(0,2));
- clients=['瓯帆智造','星港进出口','澄海能源','海岚建设','悦禾商贸'].map((firm,j)=>({
-   ...assigned(j),firm,p:[0,1,1,0,2][j],i:staff[j].i,id:j+1,tier:j%2?'腰部':'头部',code:'DEMO-00'+(j+1)
+ clients=staff.map(({firm,p,i},j)=>({
+   ...assigned(j),firm,p,i,id:j+1,tier:j%2?'腰部':'头部',code:'DEMO-'+String(j+1).padStart(3,'0')
  }));
  const vol=[12,9,14,8,12,7,10];
  for(let d=0;d<30;d++){
    const n=vol[d]||6+(d*3)%7;
    for(let j=0;j<n;j++){
      if(j===1||j===4&&d%2===0){
-       const c=clients[(d+(j===1?0:2))%5];
+       const c=clients[(d*2+(j===1?0:1))%clients.length];
        addLead({...c,client:c.id,id:seq,d,st:2+(d+j-1)%3,log:['已推送至'+branches[c.b]+' · '+mn(c.m)]});
        continue
      }
-     const a=(j+d*3)%5,i=(d+j)%6;
+     const a=(j+d*11)%staff.length,i=(d+j)%6;
      const st=d===0&&j===0?1:[1,3,2,4,3,4,1,2,4][(j+2*d)%9];
      const firm=!d&&!j?'晨屿精工':'云瀚星启润恒泽东宏青朗博宁瑞华合景安辰远海嘉正新晨耀科金明天'[d]+'嘉山跃达冠隆盛泰正和瑞洲清汇'[j]+['智造','建工','贸易','能源','商贸','物流'][i];
      addLead({...assigned(a),m:st===1?-1:a,firm,i,p:(j+d)%3,d,st})
    }
  }
+ // Give every office an unclaimed public lead in the weekly demo.
+ branches.forEach((office,b)=>{
+   if(leads.some(r=>r.b===b&&r.st===1&&r.d<7))return;
+   const s=staff.find(person=>person.b===b);
+   addLead({b,dep:s.dep,m:-1,i:s.i,p:s.p,firm:shortOrg(b)+'新程实业',st:1,d:b%5})
+ });
  for(const c of clients){
    const d=(c.id-1)%4;
+   if(c.b===businessOffice){
+     addLead({...c,id:seq,client:c.id,d:c.p,st:2,log:['已推送至营业部 · '+mn(c.m)]});
+   }
    reports.push({id:seq++,cid:c.id,d,done:c.id%2===0,period:'2026-09',values:c.id%2===0?['1280','860','56.2']:['1280','680','']});
    const v={id:seq++,cid:c.id,d,when:date(d),author:mn(c.m),kinds:['存款类'],fields:{buy:'是',products:['短持型']},next:'下周核实资金安排',draft:false};
    visits.push(v);syncVisit(v)
@@ -129,7 +154,7 @@ const btn=(label,cmd,cls='',extra='')=>`<button class="${cls}" data-go="${cmd}" 
 const select=(key,arr,first,val=filters[key],icon='')=>`<label class="select">${icon?I(icon,16):''}<select aria-label="${first||key}" data-filter="${key}">${(first?`<option value="-1">${first}</option>`:'')+arr.map((item,j)=>{const [v,name]=Array.isArray(item)?item:[j,item];return `<option value="${v}" ${v==val?'selected':''}>${name}</option>`}).join('')}</select>${I('down',14)}</label>`;
 const dates=()=>select('days',[[1,'今日'],[7,'近 7 天'],[30,'近 30 天']],'',filters.days,'date');
 
-const brselect=()=>canImport()?select('branch',branches,'全部支行',filters.branch,'home'):'';
+const brselect=()=>u.role<2?select('branch',branches,'全部机构',filters.branch,'home'):'';
 const statBadge=st=>`<span class="badge" style="--t:${cs[st]}">${statuses[st]}</span>`;
 function notify(t){$('#toast').textContent=t;$('#toast').classList.add('on');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#toast').classList.remove('on'),2400)}
 function modal(title,content,cls=''){
@@ -153,21 +178,26 @@ function render(){
  nav();$('main').innerHTML=[dashboard,center,visitPage,reportPage,clientPage][page]();document.title=tabs[page]+' · 对公业务工作台';
 }
 function go(p,params={}){dlg.close();page=p;resetFilters();Object.assign(filters,params);render();window.scrollTo(0,0)}
+function officeRoles(b){
+ const group=(k,entries)=>`<div class="roleGroup"><b>${titles[k]}</b><div>${entries.map(([j,label])=>btn(label,'user:'+k+':'+j,u.role===k&&u.idx===j?'secondary':'outline')).join('')}</div></div>`;
+ return group(3,[[b,branches[b]]])+group(4,[0,1].map(dep=>[2*b+dep,team(dep)]))+
+ group(5,staff.filter(person=>person.b===b).map(s=>[s.id,s.name+' · '+team(s.dep)]))
+}
 function roles(){
  const group=(k,list)=>`<div class="roleGroup"><b>${titles[k]}</b><div>${list.map((v,j)=>btn(v,'user:'+k+':'+j,u.role===k&&u.idx===j?'secondary':'outline')).join('')}</div></div>`;
- modal('切换演示角色',`<p>选择演示身份后，统计、列表和详情将按该岗位重新展示。</p>
+ const office=u.role>=3?u.b:filters.branch>=0?filters.branch:0;
+ modal('切换演示角色',`<p>可直接切换分行岗位，或选择机构后切换下方岗位。</p>
  ${group(0,['温州分行 · 全辖'])}
  ${group(1,['王珂 · 许宁、高远组','李欣 · 郑杰组'])}
  ${group(2,projects)}
- ${group(3,branches)}
- ${group(4,[0,1,2,3].map(orgLabel))}
- ${group(5,staff.map(s=>mn(s.id)+' · '+orgLabel(deptIndex(s))))}`,'wide rolePanel')
+ <div class="roleGroup officeSelect"><b>选择机构</b>${select('office',branches,'',office,'home').replace('aria-label="office"','aria-label="选择机构"')}</div>
+ <div id="officeRoles">${officeRoles(office)}</div>`,'wide rolePanel')
 }
 function demo(){
  modal('演示模式',`<div class="guide"><b>推荐演示路线</b><p>先看分行总览，再切换至乐清支行核对 3 家存客。选择陈宇，认领一条新客线索，为本人客户录入走访和报表。</p>
  ${btn('切为陈宇 · 体验认领'+I('arrow'),'start','primary')}</div>
  ${btn(I('swap')+' 切换演示角色','role','choice')+btn(I('phone')+' 手机扫码打开','qr','choice')+btn(I('rewind')+' 重置演示数据','reset','choice')}
- <p>V0.5 · 仅为前端角色演示。虚构数据保留至本次刷新，未接入银行系统、外部抓取及真实识别。请勿输入真实信息。</p>`)
+ <p>V0.5.2 · 仅为前端角色演示。虚构数据保留至本次刷新，未接入银行系统、外部抓取及真实识别。请勿输入真实信息。</p>`)
 }
 function curve(arr){
  return arr.map(([x,y],i)=>{if(!i)return 'M'+x+' '+y;const [a,b]=arr[i-1],cx=(a+x)/2;return `C${cx} ${b},${cx} ${y},${x} ${y}`}).join(' ')
@@ -208,21 +238,22 @@ function trend(rows){
  </div></section>`
 }
 
-const unitId=r=>u.role===1?r.p:u.role===4?(r.m<0?100:r.m):u.role===5?r.i:deptIndex(r);
-const unitName=j=>u.role===1?projects[j]:u.role===4?(j===100?'未指定':mn(j)):u.role===5?tasks[j][0]:orgLabel(j);
+const byOffice=()=>filters.branch<0&&u.role===0;
+const unitId=r=>byOffice()?r.b:u.role===1?r.p:u.role===4?(r.m<0?100:r.m):u.role===5?r.i:deptIndex(r);
+const unitName=j=>byOffice()?branches[j]:u.role===1?projects[j]:u.role===4?(j===100?'未指定':mn(j)):u.role===5?tasks[j][0]:orgLabel(j);
 function progress(rows){
  const ids=[...new Set(rows.filter(r=>r.st>0).map(unitId))];
  const data=ids.map(j=>[j,rows.filter(r=>r.st>0&&unitId(r)===j)]).sort((a,b)=>b[1].length-a[1].length);
  const max=Math.max(1,...data.map(d=>d[1].length));
- return `<section><div class="sectionTitle"><h2>${['部门','项目经理','部门','部门','业务经理','行业'][u.role]}办理进度</h2>${more('list:-1','查看明细')}</div>
+ return `<section><div class="sectionTitle"><h2>${byOffice()?'机构':['部门','项目经理','部门','部门','业务经理','行业'][u.role]}办理进度</h2>${byOffice()&&data.length>5?more('allOffices','全部 '+data.length+' 家'):more('list:-1','查看明细')}</div>
  ${legend(statuses.slice(1),true)}
- <div class="stack">${data.map(([j,d])=>btn(`<span>${unitName(j)}</span><div class="rail">${cs.map((color,k)=>`<i style="width:${count(d,'st',k)*100/max}%;background:${color}"></i>`).join('')}</div><b>${d.length}</b>`,'unit:'+j,'bar')).join('')||'<p>暂无办理记录</p>'}</div>
+ <div class="stack">${data.slice(0,byOffice()?5:data.length).map(([j,d])=>btn(`<span>${unitName(j)}</span><div class="rail">${cs.map((color,k)=>`<i style="width:${count(d,'st',k)*100/max}%;background:${color}"></i>`).join('')}</div><b>${d.length}</b>`,'unit:'+j,'bar')).join('')||'<p>暂无办理记录</p>'}</div>
  <div class="quick">${isAgent()?btn('认领新客'+I('arrow'),'pool','secondary')+btn('录入走访','newVisit','outline'):btn('查看存量客户'+I('arrow'),'clients','secondary')+btn('走访记录','page:2','outline')}</div></section>`
 }
 function dashboard(){
  const rows=scoped().filter(r=>r.st!==0),rr=reportRows(),done=count(rr,'done',true);
  const extra=canImport()?btn(I('upload',16)+'导入存客','import','primary'):isAgent()?btn(I('tag',16)+'我的标签','tags','outline'):'';
- return heading(['数据总览','团队总览','项目总览','支行总览','部门总览','我的工作台'][u.role],brselect()+dates()+extra)+metrics(rows)+(canImport()&&scoped().some(r=>r.st===0)?btn('待核实线索 · '+count(scoped(),'st',0)+' 条，暂未计入总览'+I('arrow'),'list:0','pending'):'')+
+ return heading(['数据总览','团队总览','项目总览','机构总览','部门总览','我的工作台'][u.role],brselect()+dates()+extra)+metrics(rows)+(canImport()&&scoped().some(r=>r.st===0)?btn('待核实线索 · '+count(scoped(),'st',0)+' 条，暂未计入总览'+I('arrow'),'list:0','pending'):'')+
  `<div class="columns">${trend(rows)}${progress(rows)}</div><div class="bottom">
  <section class="latest"><div class="sectionTitle"><h2>最新商机</h2>${more('list:-1')}</div>${table(rows.slice(0,5),true)}</section>
  <section><div class="sectionTitle"><h2>报表处理</h2>${more('reports:-1','查看报表')}</div>
@@ -232,7 +263,7 @@ function dashboard(){
 const match=(r,j)=>tags[j].filter(s=>tasks[r.i].includes(s)).length;
 const channel=r=>r.source===2?'业务走访':channels[r.channel];
 function table(rows,small=false){
- return rows.length?`<div class="table ${small?'compact':''}"><div class="row th"><span>企业与商机</span><span>信息来源</span><span>所属支行</span><span>业务经理</span><span>办理状态</span><span>操作</span></div>
+ return rows.length?`<div class="table ${small?'compact':''}"><div class="row th"><span>企业与商机</span><span>信息来源</span><span>所属机构</span><span>业务经理</span><span>办理状态</span><span>操作</span></div>
  ${rows.map(r=>btn(`<span class="event"><b>${r.firm} · ${r.title}</b><small>${date(r.d,true)}　${r.client?'存客':'新客'} · ${tasks[r.i][0]}${publicOffer(r)&&match(r,u.idx)?' · 专长匹配':''}</small></span><span>${channel(r)}</span><span>${branches[r.b]}</span><span>${r.m<0?'—':mn(r.m)}</span><span>${statBadge(r.st)}</span><span class="blue">${publicOffer(r)?'认领':'详情'}${I('next',14)}</span>`,'detail:'+r.id,'row')).join('')}</div>`:empty('暂无符合条件的商机')
 }
 function center(){
@@ -242,7 +273,7 @@ function center(){
  ${brselect()}${f.kind===3?'':select('source',sources,'全部类别')+select('st',statuses,'全部状态')}
  ${select('industry',tasks.map(t=>t[0]),'全部行业')}${dates()}${btn('重置','clear','link')}</div>
  <div class="tabs">${[isAgent()?'我的商机':'全部商机','新客','存客',isAgent()?'我的待办':'待办理',...(isAgent()?['可认领']:[])].map((s,j)=>btn(s,'kind:'+(j-1),f.kind===j-1?'chosen':'')).join('')}</div>
- ${f.kind===3?'<div class="hint">仅展示本支行可认领的公开摘要，优先显示专长匹配的商机。</div>':''}
+ ${f.kind===3?'<div class="hint">仅展示本机构可认领的公开摘要，优先显示专长匹配的商机。</div>':''}
  <div id="matches">${matches()}</div></section>`
 }
 function matches(){
@@ -259,7 +290,7 @@ function detail(r){
  else if(isAgent()&&r.st===3)action=btn('填写跟进反馈','feedback:'+r.id,'primary');
  else if(!isAgent()&&!r.client&&r.st!==4)action=btn(r.st===0?'核实归属':r.st===1?'指定业务经理':'改派','alloc:'+r.id,'primary');
  modal('商机详情',`<div class="flex">${statBadge(r.st)}<small>${date(r.d)} · ${sources[r.source]}</small></div>
- <h2 class="subject">${r.firm} · ${r.title}</h2><div class="pills"><span>${branches[r.b].slice(0,2)}</span><span>${t[0]}</span><span>${t[1]}</span></div>
+ <h2 class="subject">${r.firm} · ${r.title}</h2><div class="pills"><span>${shortOrg(r.b)}</span><span>${t[0]}</span><span>${t[1]}</span></div>
  <h3>信息依据</h3><p>${v?'走访记录 · '+v.when:channel(r)+' · '+t[3]+'（模拟）<br>'+t[5]}</p>
  <div class="guide"><b>${v?'走访安排':'建议核实 · '+t[1]}</b><p>${v?esc(v.next||'待补充'):t[4]}</p></div>
  ${offer?'<p>认领后仅由你跟进，不改变存量客户的管户关系。</p>':`<h3>分配与跟进</h3>${info('所属机构',branches[r.b]+' · '+team(r.dep))}${info('业务经理',mn(r.m))}${canImport()?info('分行项目经理',projects[r.p]):''}${r.log.map(s=>`<p class="record">${esc(s)}</p>`).join('')}`}
@@ -268,7 +299,7 @@ function detail(r){
 function allocation(r){
  if(isAgent()||r.client||!allowed(r)||r.st===4)return;
  if(r.st===0){
-   const matches=myClients().filter(c=>c.p===r.p);
+   const matches=myClients().filter(c=>c.p===r.p&&c.b===r.b);
    modal('核实归属',`<p>“${r.firm}”企业简称未能唯一匹配。选择已核实的模拟档案后，自动推送给管户人。</p>${matches.map(c=>btn(c.firm+' · '+mn(c.m),'resolve:'+r.id+':'+c.id,'choice')).join('')}`);return
  }
  const choices=staff.filter(s=>s.b===r.b&&(u.role!==4||u.dep===s.dep)&&s.id!==r.m).sort((a,b)=>match(r,b.id)-match(r,a.id));
@@ -315,7 +346,7 @@ function profile(c){
 }
 function importDialog(){
  if(!canImport())return;
- const csv='客户编号,企业名称,统一社会信用代码,所属支行,所属部门,管户人,分行项目经理,客户层级';
+ const csv='客户编号,企业名称,统一社会信用代码,所属机构,所属部门,管户人,分行项目经理,客户层级';
  modal('导入存量客户',`<p>演示仅使用系统内置的虚构名单，不接收真实客户资料。预览和导入均限定在本岗位负责的项目内。</p>
  <div class="guide"><b>存量客户名单示例.csv</b><p>包含新增客户、归属变更及异常记录。</p><a class="blue" download="客户名单模板.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent('\uFEFF'+csv+'\r\n')}">下载空白模板</a></div>
  <div class="foot">${btn('预览示例名单','preview','primary')}</div>`)
@@ -323,17 +354,17 @@ function importDialog(){
 function preview(){
  if(!canImport())return;
  const p=projects.findIndex((_,j)=>ownsProject(j)),c=myClients().find(c=>c.p===p);
- const name=['南麓精工','青禾电器','瓯澜商贸'][p],id=11+p;
+ const name=shortOrg(c.b)+['南麓精工','青禾电器','瓯澜商贸'][p],id=101+p+c.b*10;
  if(client(id)){modal('名单已导入','<p>客户编号已存在，本次没有重复导入。</p>');return}
- const next=[1,0,3][p];
+ const next=staff.find(s=>s.b===c.b&&s.id!==c.m).id;
  modal('核对示例名单',`<p>项目经理 ${projects[p]} · 勾选需要导入的记录。</p>
- <form id="roster"><label class="pick"><input type="checkbox" name="add" checked><span>${name}　${badge('新增',4)}<small>DEMO-0${id} · ${org(next)} · ${mn(next)} · 腰部</small></span></label>
+ <form id="roster"><label class="pick"><input type="checkbox" name="add" checked><span>${name}　${badge('新增',4)}<small>DEMO-${id} · ${org(next)} · ${mn(next)} · 腰部</small></span></label>
  <label class="pick"><input type="checkbox" name="move"><span>${c.firm}　${badge('变更管户人',0)}<small>${org(c.m)} ${mn(c.m)} → ${org(next)} ${mn(next)}</small></span></label>
  <p class="hint">已跳过 1 条异常记录 · 企业编号缺失，需补全后再导入。</p>
  <div class="foot"><button class="primary">确认导入</button></div></form>`)
  $('#roster').onsubmit=e=>{
   e.preventDefault();const f=new FormData(e.target);if(!f.has('add')&&!f.has('move'))return;
-  if(f.has('add'))clients.push({id,code:'DEMO-0'+id,firm:name,...assigned(next),p,i:staff[next].i,tier:'腰部'});
+  if(f.has('add'))clients.push({id,code:'DEMO-'+id,firm:name,...assigned(next),p,i:staff[next].i,tier:'腰部'});
   if(f.has('move')){
    Object.assign(c,assigned(next));
    leads.filter(r=>r.client===c.id).forEach(r=>{Object.assign(r,assigned(next));r.log.push('管户变更 · '+mn(next))})
@@ -344,12 +375,13 @@ function preview(){
 function fetchDemo(){
  if(!canImport())return;
  const p=projects.findIndex((_,j)=>ownsProject(j));
- if(loaded[p]){notify('已检查，当前批次没有新增记录');return}
- const c=myClients().find(v=>v.p===p),base={b:c.b,p,i:c.i,dep:c.dep,m:-1};
+ const c=myClients().find(v=>v.p===p),batch=c.b+'-'+p;
+ if(loaded[batch]){notify('已检查，当前批次没有新增记录');return}
+ const base={b:c.b,p,i:c.i,dep:c.dep,m:-1};
  addLead({...base,firm:['锦航工业','明川电气','捷安商贸'][p],st:1},true);
- addLead({...base,firm:['瓯帆','星港','悦禾'][p],st:0,log:['企业简称待核实，暂不公开。']},true);
+ addLead({...base,firm:c.firm.slice(0,2),st:0,log:['企业简称待核实，暂不公开。']},true);
  addLead({...c,id:seq,client:c.id,st:2,title:'发布新一期采购计划',log:['已自动推送至'+branches[c.b]+' · '+mn(c.m)]},true);
- loaded[p]=true;go(1);notify('新增 3 条 · 新客可认领、存客已推送、待核实各 1 条')
+ loaded[batch]=true;go(1);notify('新增 3 条 · 新客可认领、存客已推送、待核实各 1 条')
 }
 const kinds=['存款类','授信类','代发类','票据类'];
 function visitLine(v){
@@ -491,7 +523,13 @@ function run(cmd){
  case 'user':login(i,+y);break;
  case 'list':list({st:i});break;
  case 'day':list({day:i});break;
- case 'unit':list({unit:i});break;
+ case 'unit':if(byOffice())list({branch:i,unit:-1});else list({unit:i});break;
+ case 'allOffices':{
+  const rows=scoped().filter(r=>r.st>0);
+  const items=branches.map((name,b)=>({name,b,total:count(rows,'b',b)})).filter(item=>item.total>0).sort((a,b)=>b.total-a.total);
+  modal('机构办理进度',`<p>按商机数量排序，点击机构查看明细。</p><div class="officeList">${items.map(({name,b,total})=>btn('<span>'+name+'</span><b>'+total+' 条 '+I('next',13)+'</b>','unit:'+b,'choice')).join('')}</div>`,'wide');
+  break
+ }
  case 'pool':go(1,{days:filters.days,kind:3});break;
  case 'kind':list({kind:i,st:-1,source:-1,unit:-1,cid:-1,day:-1});break;
  case 'more':filters.limit+=12;$('#matches').innerHTML=matches();break;
@@ -505,7 +543,7 @@ function run(cmd){
  case 'detail':detail(r);break;
  case 'alloc':allocation(r);break;
  case 'resolve':{
-   const c=client(y);if(!allowed(r)||!allowed(c)||r.st!==0||!canImport()||r.p!==c.p)return;
+   const c=client(y);if(!allowed(r)||!allowed(c)||r.st!==0||!canImport()||r.p!==c.p||r.b!==c.b)return;
    Object.assign(r,assigned(c.m),{firm:c.firm,client:c.id,source:1,st:2,i:c.i,title:tasks[c.i][2],log:['已核实归属并推送给'+mn(c.m)]});
    render();detail(r);break
  }
@@ -534,6 +572,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const el=e.target,k=el.dataset.filter;
+ if(k==='office'){$('#officeRoles').innerHTML=officeRoles(+el.value);return}
  if(el.id==='pdf'){
    const f=el.files[0];el.value='';if(f){if(!/\.(pdf|xlsx?|jpe?g|png)$/i.test(f.name))notify('请选择 PDF、Excel、JPG 或 PNG 文件');else chooseReport(f.name+' · '+Math.ceil(f.size/1024)+' KB')}
  }else if(k&&k in filters){filters[k]=Number(el.value);filters.limit=12;filters.day=-1;if(k==='branch')filters.unit=-1;render()}

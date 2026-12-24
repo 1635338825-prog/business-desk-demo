@@ -319,3 +319,15 @@ nav{gap:clamp(12px,2vw,28px)}
 .pending{background:#fff1dd;color:#944b11;padding:10px 15px;margin-bottom:14px}
 @media(max-width:850px){.tabs button{min-height:42px}}
 @media(max-width:600px){.filters .search input{padding-right:5px}.heading .actions:has([data-filter="report"]){width:100%}}
+.officeSelect{background:#f1f6ff;border-radius:9px;padding:11px 14px;grid-template-columns:106px 1fr}
+.officeSelect .select{width:min(100%,260px)}
+.officeList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.officeList .choice{margin:0}
+.officeList b{font-weight:500;color:var(--blue)}
+@media(max-width:600px){
+ .officeSelect{grid-template-columns:80px 1fr}
+ .officeList{gap:6px}
+ .officeList .choice{padding:12px 7px;font-size:12px;gap:3px}
+ .officeList b{white-space:nowrap}
+ .officeList b svg{display:none}
+}
